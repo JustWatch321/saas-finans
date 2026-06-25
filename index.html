@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finansal Analiz Paneli</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            50: '#f0f0ff',
+                            100: '#e4e4ff',
+                            200: '#c9c8ff',
+                            300: '#a5a2ff',
+                            400: '#8178ff',
+                            500: '#6b57ff',
+                            600: '#5a3df5',
+                            700: '#4b2fd8',
+                            800: '#3d28ae',
+                            900: '#342689',
+                            950: '#1e1650',
+                        },
+                        navy: {
+                            800: '#1a1f4b',
+                            900: '#12163a',
+                            950: '#0a0d24',
+                        }
+                    },
+                    animation: {
+                        'fade-up': 'fadeUp 0.6s ease-out forwards',
+                        'fade-in': 'fadeIn 0.5s ease-out forwards',
+                        'pulse-soft': 'pulseSoft 2s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        fadeUp: {
+                            '0%': { opacity: '0', transform: 'translateY(24px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        pulseSoft: {
+                            '0%, 100%': { boxShadow: '0 0 0 0 rgba(107, 87, 255, 0.35)' },
+                            '50%': { boxShadow: '0 0 0 12px rgba(107, 87, 255, 0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: radial-gradient(ellipse at top, #2a1f6e 0%, #12163a 45%, #0a0d24 100%);
+            min-height: 100vh;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .drop-zone.dragover {
+            border-color: #8178ff;
+            background: rgba(107, 87, 255, 0.12);
+            transform: scale(1.01);
+        }
+        .stat-card, .chart-card, .advice-card, .expense-card {
+            opacity: 0;
+            animation: fadeUp 0.6s ease-out forwards;
+        }
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+        .delay-4 { animation-delay: 0.4s; }
+        .delay-5 { animation-delay: 0.5s; }
+        .delay-6 { animation-delay: 0.6s; }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .loader {
+            width: 48px;
+            height: 48px;
+            border: 4px solid rgba(255,255,255,0.15);
+            border-top-color: #8178ff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .locked-content {
+            position: relative;
+            user-select: none;
+            cursor: not-allowed;
+        }
+        .locked-content .locked-text {
+            filter: blur(6px);
+            opacity: 0.45;
+            font-family: ui-monospace, monospace;
+            letter-spacing: 0.04em;
+        }
+        .locked-content .lock-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            background: rgba(10, 13, 36, 0.55);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            border-radius: inherit;
+            text-align: center;
+        }
+        .locked-content:hover .lock-overlay {
+            opacity: 1;
+        }
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(6px);
+        }
+    </style>
+</head>
+<body class="font-sans text-white antialiased">
+
+    <!-- Üst Bar -->
+    <header class="border-b border-white/10">
+        <div class="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-400 to-brand-700 flex items-center justify-center shadow-lg shadow-brand-600/30">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight">Finansal Analiz Paneli</h1>
+                    <p class="text-xs text-white/50">Yapay zeka destekli gelir-gider analizi</p>
+                </div>
+            </div>
+            <div id="authArea" class="flex items-center gap-2 sm:gap-3">
+                <span id="userBadge" class="hidden text-xs text-white/70"></span>
+                <span id="planBadge" class="hidden text-xs px-3 py-1.5 rounded-full border"></span>
+                <button id="subscribeBtn" class="hidden text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-3 py-1.5 rounded-full hover:bg-emerald-500/30 transition">
+                    Abone Ol · 250 TL/ay
+                </button>
+                <button id="authOpenBtn" class="text-xs bg-brand-500/20 text-brand-200 border border-brand-400/30 px-3 py-1.5 rounded-full hover:bg-brand-500/30 transition">
+                    Giriş / Kayıt
+                </button>
+                <button id="logoutBtn" class="hidden text-xs text-white/50 hover:text-white transition px-2">
+                    Çıkış
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-6 py-10">
+
+        <!-- Hero + Drag & Drop -->
+        <section class="text-center mb-10">
+            <h2 class="text-3xl sm:text-4xl font-extrabold mb-3 bg-gradient-to-r from-white via-brand-200 to-brand-400 bg-clip-text text-transparent">
+                İşletmenizin Finansal Nabzını Tutun
+            </h2>
+            <p class="text-white/60 max-w-xl mx-auto mb-4 text-sm sm:text-base">
+                Excel veya CSV dosyanızı yükleyin; yapay zeka en çok harcadığınız kalemleri ve bütçenizi kurtaracak somut tavsiyeleri anında sunsun.
+            </p>
+            <p id="accessBanner" class="hidden max-w-xl mx-auto mb-8 text-xs sm:text-sm px-4 py-2 rounded-full border"></p>
+
+            <!-- Sürükle-Bırak Alanı -->
+            <div
+                id="dropZone"
+                class="drop-zone glass rounded-2xl p-10 sm:p-14 cursor-pointer transition-all duration-300 animate-pulse-soft max-w-2xl mx-auto"
+            >
+                <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" class="hidden">
+                <div class="flex flex-col items-center gap-4 pointer-events-none">
+                    <div class="w-16 h-16 rounded-2xl bg-brand-500/20 border border-brand-400/30 flex items-center justify-center">
+                        <svg class="w-8 h-8 text-brand-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-xl sm:text-2xl font-semibold mb-1">Excel veya CSV Dosyanızı Buraya Sürükleyin</p>
+                        <p class="text-white/45 text-sm">veya tıklayarak dosya seçin · CSV, XLS, XLSX</p>
+                    </div>
+                    <p id="selectedFile" class="text-brand-300 text-sm font-medium hidden"></p>
+                </div>
+            </div>
+
+            <!-- Hata Mesajı -->
+            <div id="errorBox" class="hidden mt-4 max-w-2xl mx-auto bg-red-500/10 border border-red-400/30 text-red-300 text-sm px-4 py-3 rounded-xl"></div>
+        </section>
+
+        <!-- Yükleniyor -->
+        <section id="loadingSection" class="hidden text-center py-16">
+            <div class="loader mx-auto mb-4"></div>
+            <p class="text-white/70 font-medium">Verileriniz analiz ediliyor...</p>
+            <p class="text-white/40 text-sm mt-1">Pandas okuma + yapay zeka değerlendirmesi</p>
+        </section>
+
+        <!-- Sonuçlar -->
+        <section id="resultsSection" class="hidden space-y-8 pb-16">
+
+            <!-- İstatistik Kartları -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="stat-card glass rounded-xl p-5 delay-1">
+                    <p class="text-white/50 text-xs font-medium uppercase tracking-wider mb-1">Toplam Gelir</p>
+                    <p id="statGelir" class="text-2xl font-bold text-emerald-400">—</p>
+                </div>
+                <div class="stat-card glass rounded-xl p-5 delay-2">
+                    <p class="text-white/50 text-xs font-medium uppercase tracking-wider mb-1">Toplam Gider</p>
+                    <p id="statGider" class="text-2xl font-bold text-red-400">—</p>
+                </div>
+                <div class="stat-card glass rounded-xl p-5 delay-3">
+                    <p class="text-white/50 text-xs font-medium uppercase tracking-wider mb-1">Net Durum</p>
+                    <p id="statNet" class="text-2xl font-bold">—</p>
+                </div>
+                <div class="stat-card glass rounded-xl p-5 delay-4">
+                    <p class="text-white/50 text-xs font-medium uppercase tracking-wider mb-1">İşlem Sayısı</p>
+                    <p id="statIslem" class="text-2xl font-bold text-brand-300">—</p>
+                </div>
+            </div>
+
+            <!-- Genel Yorum -->
+            <div id="genelYorumBox" class="stat-card glass rounded-xl p-6 delay-2 border-l-4 border-brand-400">
+                <div class="flex flex-wrap items-center gap-2 mb-2">
+                    <p class="text-xs text-brand-300 font-semibold uppercase tracking-wider">Genel Değerlendirme</p>
+                    <span id="isletmeProfili" class="hidden text-xs bg-brand-500/20 text-brand-200 border border-brand-400/25 px-3 py-1 rounded-full"></span>
+                </div>
+                <p id="genelYorum" class="text-white/80 leading-relaxed"></p>
+                <p id="demoBadge" class="hidden mt-3 inline-flex text-xs bg-amber-500/15 text-amber-300 border border-amber-400/25 px-3 py-1 rounded-full">
+                    Demo modu — API anahtarı tanımlı değil veya bağlantı kurulamadı
+                </p>
+            </div>
+
+            <!-- Grafikler -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="chart-card glass rounded-xl p-6 delay-3">
+                    <h3 class="text-sm font-semibold text-white/70 mb-4">Gider Dağılımı (Kategori)</h3>
+                    <div class="relative h-64">
+                        <canvas id="giderPieChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card glass rounded-xl p-6 delay-4">
+                    <h3 class="text-sm font-semibold text-white/70 mb-4">Aylık Gelir vs Gider Trendi</h3>
+                    <div class="relative h-64">
+                        <canvas id="trendBarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- En Çok Harcanan 3 Kalem -->
+            <div>
+                <h3 class="text-lg font-bold mb-4 flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-lg bg-red-500/20 flex items-center justify-center text-red-400 text-sm">↑</span>
+                    En Çok Harcanan 3 Kalem
+                </h3>
+                <div id="expenseCards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+            </div>
+
+            <!-- Finansal Tavsiyeler -->
+            <div>
+                <h3 class="text-lg font-bold mb-4 flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400 text-sm">✓</span>
+                    Finansal Tavsiyeler
+                </h3>
+                <div id="adviceCards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="border-t border-white/10 py-6 text-center text-white/30 text-xs">
+        Finansal Analiz SaaS · Abonelik 250 TL/ay · Flask + Pandas + Yapay Zeka
+    </footer>
+
+    <!-- Giriş / Kayıt Modal -->
+    <div id="authModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="glass rounded-2xl w-full max-w-md p-6 relative">
+            <button id="authCloseBtn" class="absolute top-4 right-4 text-white/40 hover:text-white">✕</button>
+            <h3 class="text-xl font-bold mb-1">Hesabınıza Giriş Yapın</h3>
+            <p class="text-white/50 text-sm mb-6">1 ücretsiz deneme · Abonelikle sınırsız analiz</p>
+
+            <div class="flex gap-2 mb-4">
+                <button id="tabLogin" class="flex-1 py-2 rounded-lg text-sm font-medium bg-brand-500/30 text-brand-100">Giriş</button>
+                <button id="tabRegister" class="flex-1 py-2 rounded-lg text-sm font-medium text-white/50 hover:text-white">Kayıt Ol</button>
+            </div>
+
+            <form id="loginForm" class="space-y-3">
+                <input type="email" id="loginEmail" placeholder="E-posta" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-400">
+                <input type="password" id="loginPassword" placeholder="Şifre" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-400">
+                <p id="loginError" class="hidden text-red-300 text-xs"></p>
+                <button type="submit" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-semibold py-3 rounded-xl transition">Giriş Yap</button>
+            </form>
+
+            <form id="registerForm" class="hidden space-y-3">
+                <input type="text" id="registerName" placeholder="Ad Soyad" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-400">
+                <input type="email" id="registerEmail" placeholder="E-posta" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-400">
+                <input type="password" id="registerPassword" placeholder="Şifre (min. 6 karakter)" required minlength="6" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-brand-400">
+                <p id="registerError" class="hidden text-red-300 text-xs"></p>
+                <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold py-3 rounded-xl transition">Kayıt Ol · 1 Deneme Hakkı</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Abonelik Modal -->
+    <div id="subscribeModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="glass rounded-2xl w-full max-w-md p-6 relative border border-emerald-400/20">
+            <button id="subscribeCloseBtn" class="absolute top-4 right-4 text-white/40 hover:text-white">✕</button>
+            <div class="text-center mb-6">
+                <p class="text-emerald-300 text-sm font-semibold uppercase tracking-wider mb-2">Premium Abonelik</p>
+                <p class="text-4xl font-extrabold">250 <span class="text-lg text-white/60">TL/ay</span></p>
+            </div>
+            <ul class="space-y-2 text-sm text-white/70 mb-6">
+                <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Sınırsız finansal analiz</li>
+                <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Yapay zeka tavsiyeleri (açık)</li>
+                <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span> Sektöre özel öneriler</li>
+                <li class="flex items-center gap-2"><span class="text-amber-400">⏳</span> Ödeme entegrasyonu yakında</li>
+            </ul>
+            <button id="subscribeConfirmBtn" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold py-3 rounded-xl transition">
+                Aboneliği Başlat
+            </button>
+            <p id="subscribeMessage" class="hidden mt-3 text-xs text-center text-emerald-300"></p>
+        </div>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const selectedFile = document.getElementById('selectedFile');
+        const errorBox = document.getElementById('errorBox');
+        const loadingSection = document.getElementById('loadingSection');
+        const resultsSection = document.getElementById('resultsSection');
+        const demoBadge = document.getElementById('demoBadge');
+        const accessBanner = document.getElementById('accessBanner');
+        const authModal = document.getElementById('authModal');
+        const subscribeModal = document.getElementById('subscribeModal');
+
+        let giderChart = null;
+        let trendChart = null;
+        let currentAccess = null;
+        let isLockedView = false;
+
+        const formatTL = (value) =>
+            new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(value);
+
+        async function loadAuthState() {
+            try {
+                const res = await fetch('/api/auth/me');
+                const data = await res.json();
+                currentAccess = data.erisim;
+                updateAuthUI();
+            } catch {
+                currentAccess = { giris_yapildi: false, erisim: 'yok' };
+                updateAuthUI();
+            }
+        }
+
+        function updateAuthUI() {
+            const authOpenBtn = document.getElementById('authOpenBtn');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const userBadge = document.getElementById('userBadge');
+            const planBadge = document.getElementById('planBadge');
+            const subscribeBtn = document.getElementById('subscribeBtn');
+
+            if (!currentAccess?.giris_yapildi) {
+                authOpenBtn.classList.remove('hidden');
+                logoutBtn.classList.add('hidden');
+                userBadge.classList.add('hidden');
+                planBadge.classList.add('hidden');
+                subscribeBtn.classList.add('hidden');
+                accessBanner.classList.remove('hidden');
+                accessBanner.className = 'max-w-xl mx-auto mb-8 text-xs sm:text-sm px-4 py-2 rounded-full border border-brand-400/30 bg-brand-500/10 text-brand-200';
+                accessBanner.textContent = 'Analiz yapmak için giriş yapın. Yeni üyelere 1 ücretsiz deneme hakkı verilir.';
+                dropZone.classList.add('opacity-100');
+                return;
+            }
+
+            authOpenBtn.classList.add('hidden');
+            logoutBtn.classList.remove('hidden');
+            userBadge.classList.remove('hidden');
+            userBadge.textContent = currentAccess.kullanici.name;
+
+            planBadge.classList.remove('hidden');
+            subscribeBtn.classList.remove('hidden');
+            accessBanner.classList.remove('hidden');
+
+            if (currentAccess.abonelik_aktif) {
+                planBadge.className = 'text-xs px-3 py-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 text-emerald-300';
+                planBadge.textContent = 'Premium Abone';
+                subscribeBtn.classList.add('hidden');
+                accessBanner.className = 'max-w-xl mx-auto mb-8 text-xs sm:text-sm px-4 py-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 text-emerald-200';
+                accessBanner.textContent = 'Aktif abonelik — sınırsız analiz ve açık tavsiyeler.';
+            } else if (currentAccess.erisim === 'deneme') {
+                planBadge.className = 'text-xs px-3 py-1.5 rounded-full border border-amber-400/30 bg-amber-500/15 text-amber-300';
+                planBadge.textContent = '1 Deneme Hakkı';
+                accessBanner.className = 'max-w-xl mx-auto mb-8 text-xs sm:text-sm px-4 py-2 rounded-full border border-amber-400/30 bg-amber-500/10 text-amber-200';
+                accessBanner.textContent = 'Ücretsiz deneme: grafikler açık, yapay zeka tavsiyeleri kilitli gösterilir.';
+            } else {
+                planBadge.className = 'text-xs px-3 py-1.5 rounded-full border border-red-400/30 bg-red-500/15 text-red-300';
+                planBadge.textContent = 'Deneme Bitti';
+                accessBanner.className = 'max-w-xl mx-auto mb-8 text-xs sm:text-sm px-4 py-2 rounded-full border border-red-400/30 bg-red-500/10 text-red-200';
+                accessBanner.textContent = 'Deneme hakkınız bitti. Devam etmek için 250 TL/ay abonelik satın alın.';
+                dropZone.classList.add('opacity-60');
+            }
+        }
+
+        function openAuthModal() {
+            authModal.classList.remove('hidden');
+        }
+
+        function closeAuthModal() {
+            authModal.classList.add('hidden');
+        }
+
+        function openSubscribeModal() {
+            subscribeModal.classList.remove('hidden');
+            document.getElementById('subscribeMessage').classList.add('hidden');
+        }
+
+        function closeSubscribeModal() {
+            subscribeModal.classList.add('hidden');
+        }
+
+        document.getElementById('authOpenBtn').addEventListener('click', openAuthModal);
+        document.getElementById('authCloseBtn').addEventListener('click', closeAuthModal);
+        document.getElementById('subscribeBtn').addEventListener('click', openSubscribeModal);
+        document.getElementById('subscribeCloseBtn').addEventListener('click', closeSubscribeModal);
+        document.getElementById('subscribeConfirmBtn').addEventListener('click', handleSubscribe);
+
+        document.getElementById('tabLogin').addEventListener('click', () => {
+            document.getElementById('loginForm').classList.remove('hidden');
+            document.getElementById('registerForm').classList.add('hidden');
+            document.getElementById('tabLogin').className = 'flex-1 py-2 rounded-lg text-sm font-medium bg-brand-500/30 text-brand-100';
+            document.getElementById('tabRegister').className = 'flex-1 py-2 rounded-lg text-sm font-medium text-white/50 hover:text-white';
+        });
+
+        document.getElementById('tabRegister').addEventListener('click', () => {
+            document.getElementById('registerForm').classList.remove('hidden');
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('tabRegister').className = 'flex-1 py-2 rounded-lg text-sm font-medium bg-brand-500/30 text-brand-100';
+            document.getElementById('tabLogin').className = 'flex-1 py-2 rounded-lg text-sm font-medium text-white/50 hover:text-white';
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errEl = document.getElementById('loginError');
+            errEl.classList.add('hidden');
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: document.getElementById('loginEmail').value,
+                    password: document.getElementById('loginPassword').value,
+                }),
+            });
+            const data = await res.json();
+            if (!data.success) {
+                errEl.textContent = data.error;
+                errEl.classList.remove('hidden');
+                return;
+            }
+            currentAccess = data.erisim;
+            updateAuthUI();
+            closeAuthModal();
+        });
+
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errEl = document.getElementById('registerError');
+            errEl.classList.add('hidden');
+            const res = await fetch('/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: document.getElementById('registerName').value,
+                    email: document.getElementById('registerEmail').value,
+                    password: document.getElementById('registerPassword').value,
+                }),
+            });
+            const data = await res.json();
+            if (!data.success) {
+                errEl.textContent = data.error;
+                errEl.classList.remove('hidden');
+                return;
+            }
+            currentAccess = data.erisim;
+            updateAuthUI();
+            closeAuthModal();
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            currentAccess = { giris_yapildi: false, erisim: 'yok' };
+            resultsSection.classList.add('hidden');
+            updateAuthUI();
+        });
+
+        async function handleSubscribe() {
+            const msgEl = document.getElementById('subscribeMessage');
+            const res = await fetch('/api/subscribe', { method: 'POST' });
+            const data = await res.json();
+            if (!data.success) {
+                msgEl.textContent = data.error || 'Abonelik başlatılamadı.';
+                msgEl.className = 'mt-3 text-xs text-center text-red-300';
+                msgEl.classList.remove('hidden');
+                if (res.status === 401) openAuthModal();
+                return;
+            }
+            currentAccess = data.erisim;
+            updateAuthUI();
+            msgEl.textContent = data.mesaj;
+            msgEl.className = 'mt-3 text-xs text-center text-emerald-300';
+            msgEl.classList.remove('hidden');
+            setTimeout(closeSubscribeModal, 1800);
+        }
+
+        dropZone.addEventListener('click', () => {
+            if (!currentAccess?.giris_yapildi) {
+                openAuthModal();
+                return;
+            }
+            if (currentAccess.erisim === 'yok') {
+                openSubscribeModal();
+                return;
+            }
+            fileInput.click();
+        });
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (currentAccess?.erisim !== 'yok') dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (!currentAccess?.giris_yapildi) { openAuthModal(); return; }
+            if (currentAccess.erisim === 'yok') { openSubscribeModal(); return; }
+            if (file) handleFile(file);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) handleFile(file);
+        });
+
+        function showError(message) {
+            errorBox.textContent = message;
+            errorBox.classList.remove('hidden');
+        }
+
+        function hideError() {
+            errorBox.classList.add('hidden');
+        }
+
+        async function handleFile(file) {
+            hideError();
+            resultsSection.classList.add('hidden');
+
+            const allowed = ['csv', 'xlsx', 'xls'];
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (!allowed.includes(ext)) {
+                showError('Yalnızca CSV, XLS ve XLSX dosyaları desteklenir.');
+                return;
+            }
+
+            selectedFile.textContent = `Seçilen dosya: ${file.name}`;
+            selectedFile.classList.remove('hidden');
+            loadingSection.classList.remove('hidden');
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/api/analyze', { method: 'POST', body: formData });
+                const data = await response.json();
+                loadingSection.classList.add('hidden');
+
+                if (!data.success) {
+                    if (response.status === 401) openAuthModal();
+                    if (response.status === 403) openSubscribeModal();
+                    showError(data.error || 'Analiz sırasında bir hata oluştu.');
+                    if (data.erisim) {
+                        currentAccess = data.erisim;
+                        updateAuthUI();
+                    }
+                    return;
+                }
+
+                if (data.erisim) {
+                    currentAccess = data.erisim;
+                    updateAuthUI();
+                }
+
+                renderResults(data);
+            } catch {
+                loadingSection.classList.add('hidden');
+                showError('Sunucuya bağlanılamadı. Flask uygulamasının çalıştığından emin olun.');
+            }
+        }
+
+        function wrapLocked(html, message) {
+            return `
+                <div class="locked-content rounded-lg">
+                    <div class="locked-text">${html}</div>
+                    <div class="lock-overlay">
+                        <div>
+                            <p class="text-sm font-semibold text-white mb-1">🔒 Kilitli İçerik</p>
+                            <p class="text-xs text-white/70">${message || 'Görmek için abonelik satın alın — 250 TL/ay'}</p>
+                            <button type="button" class="mt-2 text-xs bg-emerald-500/80 hover:bg-emerald-500 px-3 py-1.5 rounded-full subscribe-inline">Üyeliği Yükselt</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderResults(data) {
+            const stats = data.istatistikler;
+            const ai = data.ai;
+            const grafikler = data.grafikler;
+            isLockedView = Boolean(data.deneme_modu || ai.kilitli);
+
+            document.getElementById('statGelir').textContent = formatTL(stats.toplam_gelir);
+            document.getElementById('statGider').textContent = formatTL(stats.toplam_gider);
+
+            const netEl = document.getElementById('statNet');
+            netEl.textContent = formatTL(stats.net_durum);
+            netEl.className = `text-2xl font-bold ${stats.net_durum >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+
+            document.getElementById('statIslem').textContent = stats.islem_sayisi;
+
+            const profileEl = document.getElementById('isletmeProfili');
+            const genelEl = document.getElementById('genelYorum');
+
+            if (isLockedView) {
+                genelEl.innerHTML = wrapLocked(ai.genel_yorum || '', ai.kilit_mesaji);
+                if (ai.isletme_profili) {
+                    profileEl.textContent = '🔒 Kilitli Profil';
+                    profileEl.classList.remove('hidden');
+                }
+            } else {
+                genelEl.textContent = ai.genel_yorum || '';
+                if (ai.isletme_profili) {
+                    profileEl.textContent = ai.isletme_profili;
+                    profileEl.classList.remove('hidden');
+                } else {
+                    profileEl.classList.add('hidden');
+                }
+            }
+
+            if (ai.demo_modu) {
+                demoBadge.textContent = ai.ai_hata_mesaji || 'Demo modu — yapay zeka yanıt veremedi, varsayılan tavsiyeler gösteriliyor.';
+                demoBadge.classList.remove('hidden');
+            } else {
+                demoBadge.classList.add('hidden');
+            }
+
+            if (data.deneme_modu) {
+                demoBadge.textContent = 'Deneme modu — tavsiyeler kilitli. Abonelikle tam erişim açılır.';
+                demoBadge.className = 'mt-3 inline-flex text-xs bg-amber-500/15 text-amber-300 border border-amber-400/25 px-3 py-1 rounded-full';
+                demoBadge.classList.remove('hidden');
+            }
+
+            renderExpenseCards(ai.en_cok_harcanan_3 || [], isLockedView, ai.kilit_mesaji);
+            renderAdviceCards(ai.tavsiyeler || [], isLockedView, ai.kilit_mesaji);
+            renderCharts(grafikler);
+
+            document.querySelectorAll('.subscribe-inline').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openSubscribeModal();
+                });
+            });
+
+            resultsSection.classList.remove('hidden');
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function renderExpenseCards(items, locked, lockMessage) {
+            const container = document.getElementById('expenseCards');
+            container.innerHTML = '';
+            const colors = [
+                'from-red-500/20 to-orange-500/10 border-red-400/20',
+                'from-orange-500/20 to-amber-500/10 border-orange-400/20',
+                'from-amber-500/20 to-yellow-500/10 border-amber-400/20',
+            ];
+
+            items.forEach((item, i) => {
+                const card = document.createElement('div');
+                card.className = `expense-card glass rounded-xl p-5 bg-gradient-to-br ${colors[i] || colors[2]} border delay-${i + 3}`;
+                const yorumHtml = locked
+                    ? wrapLocked(item.yorum || '', lockMessage)
+                    : `<p class="text-sm text-white/60 leading-relaxed">${item.yorum || ''}</p>`;
+                card.innerHTML = `
+                    <div class="flex items-start justify-between mb-3">
+                        <span class="text-xs font-bold text-white/40 uppercase">#${i + 1}</span>
+                        <span class="text-lg font-bold text-red-300">${formatTL(item.tutar)}</span>
+                    </div>
+                    <h4 class="font-semibold text-white mb-2">${item.kategori}</h4>
+                    ${yorumHtml}
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderAdviceCards(items, locked, lockMessage) {
+            const container = document.getElementById('adviceCards');
+            container.innerHTML = '';
+            const icons = ['💡', '🎯', '📊'];
+
+            items.forEach((item, i) => {
+                const card = document.createElement('div');
+                card.className = `advice-card glass rounded-xl p-5 border border-emerald-400/15 bg-emerald-500/5 delay-${i + 4}`;
+                if (locked) {
+                    card.innerHTML = wrapLocked(`${item.baslik}<br><br>${item.aciklama}`, lockMessage);
+                } else {
+                    card.innerHTML = `
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="text-xl">${icons[i] || '💡'}</span>
+                            <h4 class="font-semibold text-emerald-300">${item.baslik}</h4>
+                        </div>
+                        <p class="text-sm text-white/70 leading-relaxed">${item.aciklama}</p>
+                    `;
+                }
+                container.appendChild(card);
+            });
+        }
+
+        function renderCharts(grafikler) {
+            Chart.defaults.color = 'rgba(255,255,255,0.7)';
+            Chart.defaults.borderColor = 'rgba(255,255,255,0.1)';
+
+            if (giderChart) giderChart.destroy();
+            if (trendChart) trendChart.destroy();
+
+            const pieCtx = document.getElementById('giderPieChart').getContext('2d');
+            giderChart = new Chart(pieCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: grafikler.gider_kategorileri.labels,
+                    datasets: [{
+                        data: grafikler.gider_kategorileri.values,
+                        backgroundColor: ['#6b57ff', '#8178ff', '#a5a2ff', '#f87171', '#fb923c', '#fbbf24', '#34d399', '#60a5fa', '#c084fc', '#f472b6'],
+                        borderWidth: 0,
+                        hoverOffset: 8,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, pointStyle: 'circle' } } },
+                    cutout: '65%',
+                },
+            });
+
+            const barCtx = document.getElementById('trendBarChart').getContext('2d');
+            trendChart = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: grafikler.aylik_trend.labels,
+                    datasets: [
+                        { label: 'Gelir', data: grafikler.aylik_trend.gelir, backgroundColor: 'rgba(52, 211, 153, 0.7)', borderRadius: 6 },
+                        { label: 'Gider', data: grafikler.aylik_trend.gider, backgroundColor: 'rgba(248, 113, 113, 0.7)', borderRadius: 6 },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'circle' } } },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { callback: (v) => new Intl.NumberFormat('tr-TR', { notation: 'compact' }).format(v) + ' ₺' },
+                        },
+                    },
+                },
+            });
+        }
+
+        loadAuthState();
+    </script>
+</body>
+</html>

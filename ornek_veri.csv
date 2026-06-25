@@ -1,0 +1,29 @@
+Tarih,Kategori,Açıklama,Tutar,Tip
+2025-01-05,Kira,Dükkan kirası,15000,Gider
+2025-01-08,Personel,Maaş ödemesi,22000,Gider
+2025-01-10,Satış,Günlük satış geliri,8500,Gelir
+2025-01-12,Elektrik,Ocak faturası,3200,Gider
+2025-01-15,Satış,Hafta sonu satış,12000,Gelir
+2025-01-18,Stok,Ürün alımı,18000,Gider
+2025-01-20,Satış,Online satış,6500,Gelir
+2025-01-22,Personel,Maaş ödemesi,22000,Gider
+2025-01-25,Reklam,Sosyal medya reklamı,4500,Gider
+2025-01-28,Satış,Mağaza satışı,9800,Gelir
+2025-02-03,Kira,Dükkan kirası,15000,Gider
+2025-02-06,Personel,Maaş ödemesi,22000,Gider
+2025-02-08,Satış,Günlük satış geliri,9200,Gelir
+2025-02-11,Elektrik,Şubat faturası,2800,Gider
+2025-02-14,Satış,Sevgililer günü satış,18500,Gelir
+2025-02-16,Stok,Ürün alımı,14000,Gider
+2025-02-20,Personel,Maaş ödemesi,22000,Gider
+2025-02-22,Reklam,Google Ads,5200,Gider
+2025-02-25,Satış,Haftalık satış,11000,Gelir
+2025-03-01,Kira,Dükkan kirası,15000,Gider
+2025-03-05,Personel,Maaş ödemesi,22000,Gider
+2025-03-08,Satış,Bahar satışı,13500,Gelir
+2025-03-12,Stok,Bahar sezonu stok,22000,Gider
+2025-03-15,Elektrik,Mart faturası,3100,Gider
+2025-03-18,Satış,Online satış,7800,Gelir
+2025-03-22,Personel,Maaş ödemesi,22000,Gider
+2025-03-25,Reklam,Instagram reklamı,3800,Gider
+2025-03-28,Satış,Ay sonu satış,14200,Gelir

@@ -1,0 +1,5 @@
+venv/
+.env
+finans.db
+__pycache__/
+*.pyc
